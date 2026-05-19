@@ -1,0 +1,8 @@
+const express = require('express');
+const { getNotes, createNote } = require('../controllers/noteController.js');
+const router = express.Router();
+
+router.get('/:ticketId', getNotes);
+router.post('/', createNote);
+
+module.exports = router
