@@ -49,10 +49,15 @@ export default function Dashboard() {
       try {
         const data = await fetchTickets();
 
-        // Debug
         console.log(data);
 
-        setTickets(data);
+        const safeTickets = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.tickets)
+          ? data.tickets
+          : [];
+
+        setTickets(safeTickets);
       } catch (error) {
         console.log(error);
         setTickets(dummyTickets);
@@ -65,16 +70,14 @@ export default function Dashboard() {
   }, []);
 
   const filtered = useMemo(() => {
-    let result = tickets;
+    let result = Array.isArray(tickets) ? tickets : [];
 
-    // Status filter
     if (statusFilter !== 'all') {
       result = result.filter(
         (ticket) => ticket.status === statusFilter
       );
     }
 
-    // Search filter
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
 
@@ -91,17 +94,21 @@ export default function Dashboard() {
   }, [tickets, statusFilter, searchQuery]);
 
   const stats = useMemo(() => {
-    const total = tickets.length;
+    const safeTickets = Array.isArray(tickets)
+      ? tickets
+      : [];
 
-    const open = tickets.filter(
+    const total = safeTickets.length;
+
+    const open = safeTickets.filter(
       (ticket) => ticket.status === 'open'
     ).length;
 
-    const inProgress = tickets.filter(
+    const inProgress = safeTickets.filter(
       (ticket) => ticket.status === 'in_progress'
     ).length;
 
-    const closed = tickets.filter(
+    const closed = safeTickets.filter(
       (ticket) => ticket.status === 'closed'
     ).length;
 
@@ -115,7 +122,6 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {loading ? (
           Array.from({ length: 4 }).map((_, index) => (
@@ -162,7 +168,6 @@ export default function Dashboard() {
         )}
       </div>
 
-      {/* Header */}
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-slate-900">
           Recent Tickets
@@ -177,14 +182,12 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Loading */}
       {loading ? (
         <SkeletonTable rows={5} />
       ) : filtered.length === 0 ? (
         <EmptyState />
       ) : (
         <>
-          {/* Desktop Table */}
           <div className="hidden md:block bg-white rounded-xl border border-gray-200 overflow-hidden">
             <table className="w-full">
               <thead>
@@ -218,17 +221,15 @@ export default function Dashboard() {
               <tbody>
                 {filtered.map((ticket) => (
                   <tr
-                    key={ticket.ticket_id}
+                    key={ticket.ticket_id || ticket._id}
                     className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors"
                   >
-                    {/* ID */}
                     <td className="px-4 py-3">
                       <span className="text-xs font-mono text-slate-400">
                         {generateTicketId(ticket._id || ticket.id)}
                       </span>
                     </td>
 
-                    {/* Customer */}
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2.5">
                         <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-xs font-medium text-slate-600 shrink-0">
@@ -247,26 +248,22 @@ export default function Dashboard() {
                       </div>
                     </td>
 
-                    {/* Subject */}
                     <td className="px-4 py-3">
                       <p className="text-sm text-slate-700 max-w-xs truncate">
                         {ticket.subject}
                       </p>
                     </td>
 
-                    {/* Status */}
                     <td className="px-4 py-3">
                       <StatusBadge status={ticket.status} />
                     </td>
 
-                    {/* Date */}
                     <td className="px-4 py-3">
                       <span className="text-sm text-slate-500">
                         {formatDate(ticket.created_at)}
                       </span>
                     </td>
 
-                    {/* Action */}
                     <td className="px-4 py-3 text-right">
                       <button
                         onClick={() =>
@@ -284,11 +281,10 @@ export default function Dashboard() {
             </table>
           </div>
 
-          {/* Mobile Cards */}
           <div className="md:hidden space-y-3">
             {filtered.map((ticket) => (
               <div
-                key={ticket.ticket_id}
+                key={ticket.ticket_id || ticket._id}
                 onClick={() =>
                   navigate(`/tickets/${ticket.ticket_id}`)
                 }
@@ -297,7 +293,9 @@ export default function Dashboard() {
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div className="min-w-0">
                     <p className="text-xs font-mono text-slate-400 mb-0.5">
-                      {generateTicketId(ticket.ticket_id)}
+                      {generateTicketId(
+                        ticket.ticket_id || ticket._id
+                      )}
                     </p>
 
                     <p className="text-sm font-medium text-slate-900 truncate">
